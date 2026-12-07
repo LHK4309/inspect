@@ -191,11 +191,11 @@ textarea.in{min-height:84px;resize:vertical;line-height:1.45}
       <div class="hint" id="hblHint"></div>
     </div></div>
     <div class="f"><div class="k">수하인<br>정보</div><div class="v">
-      <button class="lblbtn" id="btnLabelCam">📷 라벨 촬영 → 이름·주소·전화 자동 입력</button>
+      <button class="lblbtn" id="btnLabelCam">📷 라벨 촬영 → 배송주소·이름·전화 자동 입력</button>
       <div class="photos" id="fLabels" style="margin-top:6px"></div>
     </div></div>
+    <div class="f"><div class="k">배송주소<br><span class="auto" style="font-weight:400">라벨 기준</span></div><div class="v"><textarea class="in" id="fRAddr" style="min-height:60px" placeholder="라벨에 보이는 대로 (입력 · 🎤)"></textarea></div></div>
     <div class="f"><div class="k">수하인</div><div class="v"><input class="in" id="fRName" autocomplete="off" placeholder="이름 (입력 · 🎤)"></div></div>
-    <div class="f"><div class="k">주소</div><div class="v"><textarea class="in" id="fRAddr" style="min-height:60px" placeholder="주소 (입력 · 🎤)"></textarea></div></div>
     <div class="f"><div class="k">전화번호</div><div class="v"><input class="in" id="fRTel" inputmode="tel" autocomplete="off" placeholder="전화번호 (입력 · 🎤)"></div></div>
     <div class="f"><div class="k">이상유무</div><div class="v"><span class="tag n" id="fAbn">-</span><span class="auto">코드로 자동</span></div></div>
     <div id="codeSlots"></div>
@@ -261,7 +261,7 @@ textarea.in{min-height:84px;resize:vertical;line-height:1.45}
 <script>
 'use strict';
 /* ================= 기준 자료 ================= */
-const APP_VER = '1.5.1';
+const APP_VER = '1.5.2';
 const NORMAL_CODE = '00';
 const codesOf = r => Array.isArray(r.codes)? r.codes : (r.code? String(r.code).split(',').filter(Boolean) : []);
 const abnOf = cs => !cs.length? '' : (cs.length===1&&cs[0]===NORMAL_CODE? '이상없음' : '이상있음');
@@ -685,7 +685,7 @@ const RE_RCV=/(받는\s*(분|사람|이)|받으시는|수하인|수취인|수령
 const RE_SND=/(보내는\s*(분|사람|이)|보내시는|발송인|송하인|SHIPPER|SENDER|^FROM\b)/i;
 const RE_TEL=/(\+?82[\s-]?)?0\d{1,2}[\s\-.)]*[\d*xX×]{3,4}[\s\-.]*[\d*xX×]{4}/;
 const telClean=t=>t.replace(/\s+/g,'').replace(/[.)]/g,'-').replace(/-+/g,'-').replace(/[xX×]/g,'*');
-const RE_ADDR=/(특별시|광역시|자치시|[가-힣]+도\b|[가-힣]+시\b|[가-힣]+군\b|[가-힣]+구\b|[가-힣]+[읍면동]\b|[가-힣0-9]+(로|길)\s?\d|아파트|빌라|번지|\d+동\s?\d+호|\d+호)/;
+const RE_ADDR=/(특별시|광역시|자치시|[가-힣]+[도시군구읍면동리](?![가-힣])|[가-힣0-9]+(로|길)\s?\d|아파트|빌라|오피스텔|번지|\d+동\s?\d+호|\d+호(?![가-힣]))/;
 function parseLabel(text){
   const lines=text.split(/\n/).map(l=>fixSpacing(l.trim())).filter(l=>l.replace(/[^가-힣A-Za-z0-9]/g,'').length>=2);
   // 받는 사람 구역 찾기 (보내는 사람 구역은 제외)
@@ -698,12 +698,17 @@ function parseLabel(text){
   // 이름
   let name='';
   for(const l of region){ const m=l.match(/(성\s*명|이\s*름|NAME|받는\s*(분|사람)|수하인|수취인|RECEIVER|CONSIGNEE)\s*[:：]?\s*([가-힣*][가-힣*\s]{1,6}|[A-Za-z][A-Za-z*. ]{1,40})/i); if(m){ name=m[3].replace(RE_TEL,'').trim().replace(/\s+(?=[가-힣*])/g,(x)=>/[a-z]/i.test(m[3])?x:''); break; } }
-  if(!name){ for(const l of region){ const t=strip(l).replace(RE_TEL,'').trim(); if((/^[가-힣*]{2,5}$/.test(t.replace(/\s/g,''))&&/[가-힣]/.test(t)&&!RE_ADDR.test(t))||(/^[A-Za-z][A-Za-z .]*\*[A-Za-z* .]*$/.test(t))){ name=/[가-힣]/.test(t)?t.replace(/\s/g,''):t; break; } } }
-  // 주소 (연속된 주소 줄 합치기)
-  let addr=[]; let started=false;
-  for(const l of region){ const t=strip(l).replace(RE_TEL,'').trim(); if(!t) continue;
-    if(RE_ADDR.test(t)&&!(name&&t===name)){ addr.push(t); started=true; if(addr.length>=3) break; }
-    else if(started) break; }
+  if(!name){ for(const l of region){ const t=strip(l).replace(RE_TEL,'').trim(); if((/^[가-힣*]{2,5}$/.test(t.replace(/\s/g,''))&&/[가-힣]/.test(t)&&!/(특별시|광역시|[도시군구]\s|[로길]\s?\d|아파트|\d)/.test(t))||(/^[A-Za-z][A-Za-z .]*\*[A-Za-z* .]*$/.test(t))){ name=/[가-힣]/.test(t)?t.replace(/\s/g,''):t; break; } } }
+  // 주소: 보이는 대로(일부 글자가 깨져도) 가져옴. 주소 시작 줄부터 다음 항목(전화·이름·보내는 사람 등) 전까지 최대 3줄
+  const isStop=l=>RE_SND.test(l)||/^(전화|연락처|TEL|PHONE|H\.?P|휴대|성\s*명|이\s*름|NAME|중량|무게|WEIGHT|품명|내용물|수량|PCS|HBL|송장|운송장)/i.test(l.trim())||(RE_TEL.test(l)&&l.replace(RE_TEL,'').replace(/[^가-힣A-Za-z]/g,'').length<3)||(/^[A-Z0-9\s\-]{8,}$/.test(l.trim())&&!/[가-힣]/.test(l));
+  const isNameLine=l=>{ const t=strip(l).replace(RE_TEL,'').trim(); return !!name&&(t===name||t.replace(/\s/g,'')===name); };
+  let addr=[]; let si=region.findIndex(l=>/(주\s*소|ADDRESS|ADDR)\s*[:：]?/i.test(l)&&strip(l).length>1);
+  if(si<0) si=region.findIndex(l=>!isNameLine(l)&&!isStop(l)&&RE_ADDR.test(strip(l).replace(RE_TEL,'')));
+  if(si>=0){ for(let i=si;i<region.length&&addr.length<3;i++){ const l=region[i]; if(i>si&&(isStop(l)||RE_RCV.test(l)||isNameLine(l))) break;
+      const t=strip(l).replace(RE_TEL,'').trim(); if(t&&/[가-힣0-9A-Za-z]/.test(t)) addr.push(t); } }
+  if(!addr.length){ // 주소 표지가 전혀 안 읽힌 경우: 받는 사람 구역에서 한글이 가장 많은 줄
+    const cand=region.filter(l=>!isStop(l)&&!isNameLine(l)&&!RE_RCV.test(strip(l))).map(l=>strip(l).replace(RE_TEL,'').trim()).filter(Boolean).sort((a,b)=>(b.match(/[가-힣]/g)||[]).length-(a.match(/[가-힣]/g)||[]).length);
+    if(cand[0]&&(cand[0].match(/[가-힣]/g)||[]).length>=4) addr.push(cand[0]); }
   return {name,addr:addr.join(' ').replace(/\s{2,}/g,' '),tel,lines};
 }
 async function processLabel(cv){
@@ -721,8 +726,9 @@ function reviewLabel(res){
   readForm(); const c=S.cur;
   const v={name:res.name||c.rName||'',addr:res.addr||c.rAddr||'',tel:res.tel||c.rTel||''};
   openSheet(`<div class="sh">라벨 인식 결과 확인<button class="x" id="lbX">×</button></div>
+    <div class="lf"><b>배송주소</b><textarea class="in" id="lbA" style="min-height:76px;font-weight:600">${esc(v.addr)}</textarea></div>
+    <div class="hint" style="padding:0 16px 4px 84px">깨진 글자가 있어도 보이는 대로 두면 됩니다</div>
     <div class="lf"><b>수하인</b><input class="in" id="lbN" value="${esc(v.name)}"></div>
-    <div class="lf"><b>주소</b><textarea class="in" id="lbA" style="min-height:58px">${esc(v.addr)}</textarea></div>
     <div class="lf"><b>전화번호</b><input class="in" id="lbT" inputmode="tel" value="${esc(v.tel)}"></div>
     <div class="sec">인식된 글자 — 잘못 들어갔으면 아래 줄을 눌러 해당 칸에 넣으세요</div>
     <div class="sb" id="lbL">${res.lines.map((l,i)=>`<div class="lline"><span>${esc(l)}</span><button data-n="${i}">이름</button><button data-a="${i}">주소+</button><button data-t="${i}">전화</button></div>`).join('')||'<div class="empty">글자를 찾지 못했습니다. 직접 입력하세요.</div>'}</div>
@@ -1087,19 +1093,19 @@ async function buildExport(date){
     const lbl=all.filter(p=>p.kind==='label').map((p,i)=>{ used['L'+base]=(used['L'+base]||0)+1; const n=used['L'+base]; const nm=base+'-라벨'+(n>1?n:'')+'.jpg'; files.push({name:nm,blob:p.blob}); return nm; }); r._lbl=lbl;
     ph.forEach(p=>{ used[base]=(used[base]||0)+1; const nm=base+'-'+pad2(used[base])+'.jpg'; names.push(nm); files.push({name:nm,blob:p.blob}); });
     maxPh=Math.max(maxPh,names.length); rows.push({r,names}); }
-  const head=['연번','HBL','이상유무','검사결과코드','검사결과코드명','수하인','수하인주소','수하인전화번호','비고(메모)','검사자','검사장소','회차','검사시각','라벨사진','사진수'];
+  const head=['연번','HBL','이상유무','검사결과코드','검사결과코드명','배송주소(라벨)','수하인','수하인전화번호','비고(메모)','검사자','검사장소','회차','검사시각','라벨사진','사진수'];
   const phCol=head.length;
   for(let i=1;i<=maxPh;i++) head.push('사진'+i);
   const aoa=[head];
   // 코드: "13, 14, 15" / 코드명: 1개면 전체 이름, 여러 개면 "자가사용범위 초과(수량과다) 외 2" (검사결과 1 기준)
   const nameOf=cs=>!cs.length?'':cs.length===1?CODE_MAP[cs[0]]:CODE_MAP[cs[0]]+' 외 '+(cs.length-1);
   rows.forEach(({r,names})=>{ const cs=codesOf(r);
-    aoa.push([r.seq,r.hbl,abnOf(cs),cs.join(', '),nameOf(cs),r.rName||'',r.rAddr||'',r.rTel||'',r.memo,r.inspector,r.place,r.round,hhmm(r.time),(r._lbl||[]).join(', '),names.length,...names]); });
+    aoa.push([r.seq,r.hbl,abnOf(cs),cs.join(', '),nameOf(cs),r.rAddr||'',r.rName||'',r.rTel||'',r.memo,r.inspector,r.place,r.round,hhmm(r.time),(r._lbl||[]).join(', '),names.length,...names]); });
   const ws=XLSX.utils.aoa_to_sheet(aoa);
   rows.forEach(({r,names},ri)=>{ const rr=ri+1; ws[XLSX.utils.encode_cell({r:rr,c:1})].t='s'; ws[XLSX.utils.encode_cell({r:rr,c:3})]={t:'s',v:codesOf(r).join(', ')}; ws[XLSX.utils.encode_cell({r:rr,c:7})]={t:'s',v:r.rTel||''};
     if(r._lbl&&r._lbl.length){ const lc=ws[XLSX.utils.encode_cell({r:rr,c:13})]; if(lc) lc.l={Target:'사진/'+r._lbl[0],Tooltip:'라벨 사진 열기'}; }
     names.forEach((nm,i)=>{ const cell=ws[XLSX.utils.encode_cell({r:rr,c:phCol+i})]; if(cell) cell.l={Target:'사진/'+nm,Tooltip:'사진 열기'}; }); });
-  ws['!cols']=[{wch:5},{wch:16},{wch:8},{wch:12},{wch:28},{wch:10},{wch:40},{wch:15},{wch:40},{wch:8},{wch:24},{wch:5},{wch:7},{wch:20},{wch:6},...Array(maxPh).fill({wch:18})];
+  ws['!cols']=[{wch:5},{wch:16},{wch:8},{wch:12},{wch:28},{wch:45},{wch:10},{wch:15},{wch:40},{wch:8},{wch:24},{wch:5},{wch:7},{wch:20},{wch:6},...Array(maxPh).fill({wch:18})];
   ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(aoa.length-1,0),c:head.length-1}})};
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'검사결과');
   if(tg.length){
@@ -1172,7 +1178,7 @@ $('btnSettings').onclick=async()=>{
     <div class="row" style="color:#556;font-size:13px">저장된 검사 ${all.length}건 · ${est}</div>
     <button class="it" id="stAll" style="color:#d92d20">전체 삭제 (모든 날짜·사진·검사대상)</button>
     <div class="sec">사용 안내</div>
-    <div class="msg" style="font-size:13px;color:#556;padding-top:4px">· 수하인: 라벨 촬영 시 이름·주소·전화 자동 입력(사진 저장)\n· HBL: 바코드 자동 인식, 바코드가 없으면 셔터로 숫자 인식\n· 음성입력: 입력칸을 누른 뒤 키보드의 🎤 버튼 사용\n· 자료는 이 휴대폰 안에만 저장됩니다\n· 검사 후에는 바로 내보내기하세요 (특히 아이폰)\n· 홈 화면에 추가하면 앱처럼 쓸 수 있습니다\n\n버전 ${APP_VER}</div>
+    <div class="msg" style="font-size:13px;color:#556;padding-top:4px">· 수하인: 라벨 촬영 시 배송주소·이름·전화 자동 입력(사진 저장)\n· HBL: 바코드 자동 인식, 바코드가 없으면 셔터로 숫자 인식\n· 음성입력: 입력칸을 누른 뒤 키보드의 🎤 버튼 사용\n· 자료는 이 휴대폰 안에만 저장됩니다\n· 검사 후에는 바로 내보내기하세요 (특히 아이폰)\n· 홈 화면에 추가하면 앱처럼 쓸 수 있습니다\n\n버전 ${APP_VER}</div>
   </div>`);
   $('stX').onclick=()=>closeSheet();
   $('stGap').onchange=e=>LS.set('roundGapH',+e.target.value);
