@@ -261,7 +261,7 @@ textarea.in{min-height:84px;resize:vertical;line-height:1.45}
 <script>
 'use strict';
 /* ================= 기준 자료 ================= */
-const APP_VER = '1.5.0';
+const APP_VER = '1.5.1';
 const NORMAL_CODE = '00';
 const codesOf = r => Array.isArray(r.codes)? r.codes : (r.code? String(r.code).split(',').filter(Boolean) : []);
 const abnOf = cs => !cs.length? '' : (cs.length===1&&cs[0]===NORMAL_CODE? '이상없음' : '이상있음');
@@ -680,10 +680,11 @@ function ensureOcrKor(){
     await w.setParameters({preserve_interword_spaces:'1'}); return w; })().catch(e=>{ ocrKor=null; throw e; });
   return ocrKor;
 }
-function fixSpacing(line){ const t=line.split(/\s+/); const one=t.filter(x=>/^[가-힣]$/.test(x)).length; return (t.length>=3&&one>=t.length*0.6)? t.join('') : line.replace(/\s{2,}/g,' '); }
+function fixSpacing(line){ line=line.replace(/[＊∗✱✲⁎]/g,'*'); const t=line.split(/\s+/); const one=t.filter(x=>/^[가-힣*]+$/.test(x)&&x.replace(/\*/g,'').length<=1).length; return (t.length>=3&&one>=t.length*0.6)? t.join('') : line.replace(/\s{2,}/g,' '); }
 const RE_RCV=/(받는\s*(분|사람|이)|받으시는|수하인|수취인|수령인|RECEIVER|CONSIGNEE|SHIP\s*TO|DELIVER\s*TO|^TO\b)/i;
 const RE_SND=/(보내는\s*(분|사람|이)|보내시는|발송인|송하인|SHIPPER|SENDER|^FROM\b)/i;
-const RE_TEL=/(\+?82[\s-]?)?0\d{1,2}[\s\-.)]*[\d*]{3,4}[\s\-.]*[\d*]{4}/;
+const RE_TEL=/(\+?82[\s-]?)?0\d{1,2}[\s\-.)]*[\d*xX×]{3,4}[\s\-.]*[\d*xX×]{4}/;
+const telClean=t=>t.replace(/\s+/g,'').replace(/[.)]/g,'-').replace(/-+/g,'-').replace(/[xX×]/g,'*');
 const RE_ADDR=/(특별시|광역시|자치시|[가-힣]+도\b|[가-힣]+시\b|[가-힣]+군\b|[가-힣]+구\b|[가-힣]+[읍면동]\b|[가-힣0-9]+(로|길)\s?\d|아파트|빌라|번지|\d+동\s?\d+호|\d+호)/;
 function parseLabel(text){
   const lines=text.split(/\n/).map(l=>fixSpacing(l.trim())).filter(l=>l.replace(/[^가-힣A-Za-z0-9]/g,'').length>=2);
@@ -693,11 +694,11 @@ function parseLabel(text){
   else { const si=lines.findIndex(l=>RE_SND.test(l)); region= si<0? lines : lines.filter((l,i)=>i<si||i>si+3); }
   const strip=l=>l.replace(RE_RCV,'').replace(/^(성\s*명|이\s*름|NAME|주\s*소|ADDRESS|ADDR|전화(번호)?|연락처|TEL|PHONE|H\.?P)\s*[:：.]?\s*/i,'').replace(/^[:：\s]+/,'').trim();
   // 전화
-  let tel=''; for(const l of region){ const m=l.match(RE_TEL); if(m){ tel=m[0].replace(/\s+/g,'').replace(/[.)]/g,'-').replace(/-+/g,'-'); break; } }
+  let tel=''; for(const l of region){ const m=l.match(RE_TEL); if(m){ tel=telClean(m[0]); break; } }
   // 이름
   let name='';
-  for(const l of region){ const m=l.match(/(성\s*명|이\s*름|NAME|받는\s*(분|사람)|수하인|수취인|RECEIVER|CONSIGNEE)\s*[:：]?\s*([가-힣]{2,5}|[A-Za-z][A-Za-z .]{2,30})/i); if(m){ name=m[3].trim(); break; } }
-  if(!name){ for(const l of region){ const t=strip(l).replace(RE_TEL,'').trim(); if(/^[가-힣]{2,4}(\s?[가-힣]{0,3})?$/.test(t)&&!RE_ADDR.test(t)){ name=t; break; } } }
+  for(const l of region){ const m=l.match(/(성\s*명|이\s*름|NAME|받는\s*(분|사람)|수하인|수취인|RECEIVER|CONSIGNEE)\s*[:：]?\s*([가-힣*][가-힣*\s]{1,6}|[A-Za-z][A-Za-z*. ]{1,40})/i); if(m){ name=m[3].replace(RE_TEL,'').trim().replace(/\s+(?=[가-힣*])/g,(x)=>/[a-z]/i.test(m[3])?x:''); break; } }
+  if(!name){ for(const l of region){ const t=strip(l).replace(RE_TEL,'').trim(); if((/^[가-힣*]{2,5}$/.test(t.replace(/\s/g,''))&&/[가-힣]/.test(t)&&!RE_ADDR.test(t))||(/^[A-Za-z][A-Za-z .]*\*[A-Za-z* .]*$/.test(t))){ name=/[가-힣]/.test(t)?t.replace(/\s/g,''):t; break; } } }
   // 주소 (연속된 주소 줄 합치기)
   let addr=[]; let started=false;
   for(const l of region){ const t=strip(l).replace(RE_TEL,'').trim(); if(!t) continue;
@@ -729,7 +730,7 @@ function reviewLabel(res){
   const L=res.lines;
   $('lbL').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>$('lbN').value=L[+b.dataset.n].replace(RE_TEL,'').replace(/^(성\s*명|이\s*름|NAME|받는\s*(분|사람)|수하인)\s*[:：]?\s*/i,'').trim());
   $('lbL').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ const t=L[+b.dataset.a].replace(/^(주\s*소|ADDRESS|ADDR)\s*[:：]?\s*/i,'').trim(); const a=$('lbA'); a.value=a.value.trim()?a.value.trim()+' '+t:t; });
-  $('lbL').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ const m=L[+b.dataset.t].match(RE_TEL); $('lbT').value=m?m[0].replace(/\s+/g,''):L[+b.dataset.t]; });
+  $('lbL').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ const m=L[+b.dataset.t].match(RE_TEL); $('lbT').value=m?telClean(m[0]):L[+b.dataset.t]; });
   $('lbX').onclick=()=>closeSheet();
   $('lbRe').onclick=()=>{ closeSheet(); openCam('label'); };
   $('lbOk').onclick=()=>{ $('fRName').value=$('lbN').value.trim(); $('fRAddr').value=$('lbA').value.trim(); $('fRTel').value=$('lbT').value.trim(); readForm(); saveDraftLS(); closeSheet(); toast('수하인 정보 입력 (라벨 사진 저장됨)'); };
