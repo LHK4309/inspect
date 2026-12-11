@@ -158,6 +158,20 @@ textarea.in{min-height:84px;resize:vertical;line-height:1.45}
 .lline button{border:1px solid #cfd6de;border-radius:6px;padding:4px 7px;font-size:12px;background:#fff;white-space:nowrap}
 .lf{padding:6px 16px;display:flex;align-items:center;gap:8px}
 .lf b{width:60px;font-size:13px;color:#5b6b7c;flex:none}
+.samebar{display:flex;gap:6px;padding:10px 0 4px}
+.sameb{flex:1.4;border:1.5px solid #2e9e4f;background:#eef8f1;color:#1e7b34;border-radius:8px;padding:9px 6px;font-size:13px;font-weight:700;text-align:left;line-height:1.3}
+.sameb.alt{flex:1;text-align:center;border-color:#8fb1d8;background:#f4f8fd;color:#1e4f8a}
+.sameb small{display:block;font-weight:400;font-size:11px;color:#3d6b4c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sameinfo{display:none;background:#eef8f1;border:1px solid #b7dfc4;border-radius:8px;padding:9px 10px;margin:6px 0 2px;font-size:13px;color:#1e5b31}
+.sameinfo .row2{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.sameinfo .ph{width:48px;height:48px}
+.sameinfo button{margin-left:auto;border:1px solid #d9a3a0;color:#b42318;background:#fff;border-radius:6px;padding:4px 8px;font-size:12px}
+.gl{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid #f1f3f5;width:100%;text-align:left}
+.gl:active{background:#f0f5fb}
+.gl .im{width:64px;height:64px;border-radius:8px;background:#dfe5ec center/cover no-repeat;flex:none;display:flex;align-items:center;justify-content:center;color:#99a3ad;font-size:11px}
+.gl .tx{flex:1;min-width:0;font-size:13px;line-height:1.45}
+.gl .tx b{font-size:14px}
+.sametag{font-size:11px;color:#1e7b34;background:#e6f4ea;border-radius:8px;padding:1px 6px;margin-left:6px}
 .empty{padding:40px 20px;text-align:center;color:#8a96a3;line-height:1.7;font-size:14px}
 </style>
 </head>
@@ -183,6 +197,11 @@ textarea.in{min-height:84px;resize:vertical;line-height:1.45}
     <button class="tb" id="btnNext">▶</button>
   </div>
   <div class="scroll"><div class="form">
+    <div class="samebar" id="sameBar">
+      <button class="sameb" id="btnSamePrev"></button>
+      <button class="sameb alt" id="btnSamePick">🖼 다른 건과 동일…</button>
+    </div>
+    <div class="sameinfo" id="sameInfo"></div>
     <div class="f"><div class="k">연번</div><div class="v"><span id="fSeq"></span><span class="auto">자동</span></div></div>
     <div class="f"><div class="k">HBL 번호</div><div class="v">
       <input class="in mono" id="fHbl" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="입력 · 🎤 · 바코드">
@@ -209,6 +228,7 @@ textarea.in{min-height:84px;resize:vertical;line-height:1.45}
     <div class="f"><div class="k">검사자</div><div class="v"><span id="fInsp"></span><span class="auto">자동</span></div></div>
     <div class="f"><div class="k">검사장소</div><div class="v"><button class="link" id="fPlace"></button><span class="auto" id="fRound"></span></div></div>
     <div class="f" style="border:none"><div class="k">사진 <span id="fPhCnt"></span></div><div class="v"><div class="photos" id="fPhotos"></div></div></div>
+    <button class="lblbtn" id="btnSameScan" style="margin-top:12px;border-color:#2e9e4f;color:#1e7b34;background:#eef8f1">||||| 이 건과 동일화물 연속 스캔</button>
     <div style="text-align:right;padding-top:10px"><button class="sbtn" id="btnDelete" style="border-color:#d92d20;color:#d92d20">이 건 삭제</button></div>
   </div></div>
   <div class="bottom"><button class="b g" id="btnToList">리스트로</button><button class="b o" id="btnSave">저장</button><button class="b p" id="btnSaveNext">저장 후 다음</button></div>
@@ -223,7 +243,7 @@ textarea.in{min-height:84px;resize:vertical;line-height:1.45}
   <div class="cnt" id="tCnt"></div>
   <div class="tabs" id="tTabs"><button data-t="todo" class="on">미검사</button><button data-t="done">검사완료</button><button data-t="all">전체</button><button data-t="out">대상외 검사</button></div>
   <div class="scroll" id="tScroll"></div>
-  <div class="bottom"><button class="b g" id="btnTgtMore">관리</button><button class="b o" id="btnTgtType">직접 입력</button><button class="b p" id="btnTgtCam">📷 리스트 촬영</button></div>
+  <div class="bottom"><button class="b g" id="btnTgtMore">관리</button><button class="b o" id="btnTgtSame" style="border-color:#2e9e4f;color:#1e7b34">동일 일괄</button><button class="b o" id="btnTgtType">직접 입력</button><button class="b p" id="btnTgtCam">📷 리스트 촬영</button></div>
 </section>
 
 <!-- ============ MODAL ============ -->
@@ -261,7 +281,7 @@ textarea.in{min-height:84px;resize:vertical;line-height:1.45}
 <script>
 'use strict';
 /* ================= 기준 자료 ================= */
-const APP_VER = '1.5.2';
+const APP_VER = '1.6.0';
 const NORMAL_CODE = '00';
 const codesOf = r => Array.isArray(r.codes)? r.codes : (r.code? String(r.code).split(',').filter(Boolean) : []);
 const abnOf = cs => !cs.length? '' : (cs.length===1&&cs[0]===NORMAL_CODE? '이상없음' : '이상있음');
@@ -397,7 +417,8 @@ function renderList(){
   body.innerHTML = S.records.map(r=>{
     const ab=abnOf(codesOf(r)); const cls = !ab?'':(ab==='이상없음'?'g':'r');
     const pc = S.photoCount[r.id]?`<span class="pc">📷${S.photoCount[r.id]}</span>`:'';
-    return `<tr data-id="${r.id}"><td class="no">${r.seq}</td><td class="h"><span class="dot ${cls}"></span>${r.hbl?`<span class="mono">${esc(r.hbl)}</span>`:'<span class="nohbl">(HBL 미입력)</span>'}${pc}</td></tr>`;
+    const rp=r.rep?S.records.find(x=>x.id===r.rep):null; const st=rp?`<span class="sametag">=${rp.seq}</span>`:'';
+    return `<tr data-id="${r.id}"><td class="no">${r.seq}</td><td class="h"><span class="dot ${cls}"></span>${r.hbl?`<span class="mono">${esc(r.hbl)}</span>`:'<span class="nohbl">(HBL 미입력)</span>'}${st}${pc}</td></tr>`;
   }).join('') + `<tr class="new" id="rowNew"><td class="no">${n+1}</td><td class="h">＋ 눌러서 새 건 입력</td></tr>`;
   body.querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=()=>openRecord(+tr.dataset.id));
   $('rowNew').onclick=()=>newRecord();
@@ -446,7 +467,7 @@ async function ensureSession(){
 /* ================= 건별 화면 ================= */
 function blankDraft(){
   const ss=session();
-  return {id:null,date:S.date,seq:S.records.length+1,hbl:'',rName:'',rAddr:'',rTel:'',labels:[],codes:[''],memo:'',inspector:inspector(),place:ss?ss.place:'',round:ss?ss.round:1,time:null,photos:[],orig:null};
+  return {id:null,date:S.date,seq:S.records.length+1,hbl:'',rName:'',rAddr:'',rTel:'',labels:[],rep:null,ovr:false,codes:[''],memo:'',inspector:inspector(),place:ss?ss.place:'',round:ss?ss.round:1,time:null,photos:[],orig:null};
 }
 async function newRecord(prefHbl){
   if(S.date!==todayStr()){
@@ -467,7 +488,7 @@ async function openRecord(id){
   await clearDraftPhotos();
   fillDetail(); show('vDetail');
 }
-function snap(c){ return JSON.stringify([c.hbl,c.rName||'',c.rAddr||'',c.rTel||'',filled(c.codes).join(','),c.memo,c.place,c.photos.length,c.photos.map(p=>p.blob&&p.blob.size),(c.labels||[]).length]); }
+function snap(c){ return JSON.stringify([c.rep||0,c.hbl,c.rName||'',c.rAddr||'',c.rTel||'',filled(c.codes).join(','),c.memo,c.place,c.photos.length,c.photos.map(p=>p.blob&&p.blob.size),(c.labels||[]).length]); }
 function readForm(){ const c=S.cur; c.hbl=$('fHbl').value.trim().toUpperCase().replace(/\s+/g,''); c.memo=$('fMemo').value; c.rName=$('fRName').value.trim(); c.rAddr=$('fRAddr').value.trim(); c.rTel=$('fRTel').value.trim(); }
 function isDirty(){ readForm(); return snap(S.cur)!==S.cur.orig; }
 function fillDetail(){
@@ -483,6 +504,7 @@ function fillDetail(){
   $('fRound').textContent=c.round?c.round+'회차':'';
   actSlot=0;
   $('btnDelete').style.display=c.id?'':'none';
+  renderSame();
   phSel=null;
   const idx=S.records.findIndex(r=>r.id===c.id);
   $('btnPrev').disabled = c.id? idx<=0 : S.records.length===0;
@@ -660,6 +682,88 @@ async function resizeToJpeg(src){ // src: Blob|canvas
 function loadImage(blob){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(blob); const im=new Image(); im.onload=()=>{res(im); setTimeout(()=>URL.revokeObjectURL(u),1000);}; im.onerror=rej; im.src=u; }); }
 async function addPhotoBlob(b){ S.cur.photos.push({blob:b,url:null}); renderPhotos(); syncDraftPhotos(); }
 
+/* --- 동일화물 --- */
+const rootOf=r=>{ if(!r) return null; return r.rep? (S.records.find(x=>x.id===r.rep)||r) : r; };
+const membersOf=id=>S.records.filter(x=>x.rep===id);
+async function renderSame(){
+  const c=S.cur; const bar=$('sameBar'), info=$('sameInfo');
+  const others=S.records.filter(x=>x.id!==c.id);
+  const isRepWithMem = c.id && membersOf(c.id).length;
+  // 직전 건 = 이 건보다 앞선 마지막 건
+  const prev = others.filter(x=>x.seq<c.seq).sort((a,b)=>b.seq-a.seq)[0];
+  bar.style.display = (others.length && !isRepWithMem) ? '' : 'none';
+  const bp=$('btnSamePrev');
+  if(prev){ const cs=codesOf(rootOf(prev)); bp.style.display=''; bp.innerHTML=`＝ 직전 건과 동일<small>연번 ${prev.seq} · ${cs.length?esc(cs.join(', ')+' '+CODE_MAP[cs[0]]):'결과 없음'}</small>`; bp.onclick=()=>applySame(prev); }
+  else bp.style.display='none';
+  $('btnSameScan').style.display = (c.id && !c.rep) ? '' : 'none';
+  const root=c.rep?S.records.find(x=>x.id===c.rep):null;
+  if(root){
+    const ph=(await photosOf(root.id)).filter(p=>!p.kind);
+    c._repPh=ph.map(p=>URL.createObjectURL(p.blob));
+    info.style.display='block';
+    info.innerHTML=`<b>동일화물</b> · 연번 ${root.seq} (${esc(root.hbl)})과 동일 ${c.ovr?'<span style="color:#9a5b00">(이 건만 결과 수정됨)</span>':'— 대표 건을 고치면 함께 바뀜'}
+      <div class="row2">${c._repPh.map((u,i)=>`<div class="ph" data-rp="${i}" style="background-image:url(${u})"></div>`).join('')||'<span style="font-size:12px">대표 건 사진 없음</span>'}<button id="btnSameOff">동일화물 해제</button></div>`;
+    info.querySelectorAll('[data-rp]').forEach(d=>d.onclick=()=>{ $('vwImg').src=c._repPh[+d.dataset.rp]; $('vwName').textContent='대표 건(연번 '+root.seq+') 사진'; $('vwDel').style.display='none'; $('viewer').classList.add('on'); $('vwClose').onclick=()=>{ $('viewer').classList.remove('on'); $('vwDel').style.display=''; }; });
+    $('btnSameOff').onclick=async()=>{ if(!await confirmBox('동일화물 연결을 해제할까요?\n(입력된 결과는 그대로 두고, 대표 건 사진 연결만 끊습니다)','해제')) return; c.rep=null; c.ovr=false; renderSame(); saveDraftLS(); };
+  } else if(isRepWithMem){ info.style.display='block'; info.innerHTML=`<b>대표 건</b> · 동일화물 ${membersOf(c.id).length}건 (연번 ${membersOf(c.id).map(x=>x.seq).join(', ')}) — 결과를 고치면 함께 바뀝니다`; }
+  else info.style.display='none';
+}
+function applySame(src){
+  const c=S.cur; const root=rootOf(src);
+  if(!root||root.id===c.id) return;
+  c.rep=root.id; c.ovr=false; c.codes=codesOf(root).length?codesOf(root).slice():['']; c.memo=root.memo||'';
+  $('fMemo').value=c.memo; renderCode(); renderSame(); saveDraftLS();
+  signal('plain'); toast(`연번 ${root.seq}과 동일하게 입력 (사진 공유)`);
+  if(!normHbl($('fHbl').value)) setTimeout(()=>$('btnHblCam').focus(),50);
+}
+$('btnSamePick').onclick=async()=>{
+  const c=S.cur;
+  const roots=S.records.filter(x=>!x.rep&&x.id!==c.id).sort((a,b)=>b.seq-a.seq);
+  const thumbs={}; for(const r of roots){ const p=(await photosOf(r.id)).find(p=>!p.kind); if(p) thumbs[r.id]=URL.createObjectURL(p.blob); }
+  const v=await new Promise(res=>{ modalResolve=res;
+    openSheet(`<div class="sh">어느 건과 동일한가요?<button class="x" id="gpX">×</button></div>
+      <div class="search"><input class="in" id="gpQ" placeholder="연번·HBL 끝자리·코드로 찾기"></div><div class="sb" id="gpB"></div>`);
+    const draw=q=>{ const qq=(q||'').trim().toUpperCase();
+      const l=roots.filter(r=>!qq||String(r.seq)===qq||normHbl(r.hbl).includes(qq)||codesOf(r).includes(qq.padStart(2,'0'))||(r.memo||'').toUpperCase().includes(qq));
+      $('gpB').innerHTML=l.map(r=>{ const cs=codesOf(r); const m=membersOf(r.id).length;
+        return `<button class="gl" data-id="${r.id}"><div class="im" style="${thumbs[r.id]?`background-image:url(${thumbs[r.id]})`:''}">${thumbs[r.id]?'':'사진 없음'}</div>
+          <div class="tx"><b>연번 ${r.seq}</b>${m?` <span class="sametag">외 ${m}건</span>`:''}<br><span class="mono">${esc(r.hbl)}</span><br>${cs.length?esc(cs.join(', ')+' '+CODE_MAP[cs[0]]):'결과 없음'}${r.memo?`<br><span style="color:#667">${esc(r.memo.slice(0,40))}</span>`:''}</div></button>`; }).join('')||'<div class="empty">해당 건이 없습니다</div>';
+      $('gpB').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>closeSheet(+b.dataset.id)); };
+    draw(''); $('gpQ').oninput=e=>draw(e.target.value); $('gpX').onclick=()=>closeSheet(null);
+  });
+  if(v) applySame(S.records.find(x=>x.id===v));
+};
+// 연속 스캔: 바코드만 비추면 같은 결과로 새 건 자동 저장
+let sameScan=null;
+async function addSameRecord(root,hbl){
+  const seq=S.records.length+1;
+  const rec={date:root.date,seq,hbl,rep:root.id,ovr:false,rName:'',rAddr:'',rTel:'',codes:codesOf(root).slice(),code:codesOf(root).join(','),memo:root.memo||'',inspector:inspector()||root.inspector,place:root.place,round:root.round,time:new Date().toISOString(),updated:new Date().toISOString()};
+  await tx(['records'],'readwrite',t=>t.objectStore('records').add(rec));
+  const ss=session(); if(ss&&ss.date===todayStr()){ ss.last=Date.now(); setSession(ss); }
+  await loadDay();
+}
+$('btnSameScan').onclick=async()=>{
+  if(isDirty()){ if(!await saveCurrent()) return; }
+  const root=S.records.find(x=>x.id===S.cur.id); if(!root) return;
+  sameScan={root,n:0}; unlockAudio(); await openCam('same');
+};
+async function onSameCode(codes){
+  const tset=new Set(S.targets.map(t=>t.hbl));
+  const h=normHbl(codes.find(c=>tset.has(normHbl(c)))||codes[0]);
+  const res=$('ocrRes');
+  const resume=(ms)=>setTimeout(()=>{ res.classList.remove('on'); scanPaused=false; scanLoop(); },ms);
+  if(S.records.some(r=>normHbl(r.hbl)===h)){ signal('plain'); toast('이미 입력된 HBL: '+h,1200); resume(1300); return; }
+  if(S.targets.length&&!tset.has(h)){
+    signal('miss'); res.classList.add('on');
+    res.innerHTML=`<div style="font-size:13px;color:#b42318;font-weight:700;margin-bottom:8px">✕ 검사대상 리스트에 없음</div><input class="in mono" id="ssEdit" value="${esc(h)}" style="margin-bottom:10px"><div style="display:flex;gap:8px"><button class="b g" id="ssSkip">건너뛰기</button><button class="b p" id="ssAdd">그래도 추가</button></div>`;
+    $('ssSkip').onclick=()=>resume(0);
+    $('ssAdd').onclick=async()=>{ const v=normHbl($('ssEdit').value); if(v&&!S.records.some(r=>normHbl(r.hbl)===v)){ await addSameRecord(sameScan.root,v); sameScan.n++; updSameCount(); } resume(0); };
+    return;
+  }
+  signal('ok'); await addSameRecord(sameScan.root,h); sameScan.n++; updSameCount(); toast('추가: '+h,1000); resume(1100);
+}
+function updSameCount(){ const e=$('sameN'); if(e) e.textContent=sameScan.n; }
+
 /* --- 수하인 라벨 --- */
 const LABEL_LONG=1024;
 function labelName(hbl,seq,i){ return (normHbl(hbl)||('연번'+seq))+'-라벨'+(i?(i+1):'')+'.jpg'; }
@@ -743,7 +847,7 @@ function reviewLabel(res){
 }
 
 /* --- 임시저장 (앱이 꺼져도 복구) --- */
-function saveDraftLS(){ if(!S.cur) return; readForm(); const c=S.cur; LS.set('draft',{id:c.id,date:c.date,seq:c.seq,hbl:c.hbl,rName:c.rName,rAddr:c.rAddr,rTel:c.rTel,codes:filled(c.codes),memo:c.memo,inspector:c.inspector,place:c.place,round:c.round,time:c.time}); }
+function saveDraftLS(){ if(!S.cur) return; readForm(); const c=S.cur; LS.set('draft',{id:c.id,date:c.date,seq:c.seq,hbl:c.hbl,rep:c.rep||null,rName:c.rName,rAddr:c.rAddr,rTel:c.rTel,codes:filled(c.codes),memo:c.memo,inspector:c.inspector,place:c.place,round:c.round,time:c.time}); }
 async function syncDraftPhotos(){ saveDraftLS(); await tx(['draftPhotos'],'readwrite',t=>{ const s=t.objectStore('draftPhotos'); s.clear(); S.cur.photos.forEach((p,i)=>s.add({idx:i,blob:p.blob})); (S.cur.labels||[]).forEach((p,i)=>s.add({idx:i,blob:p.blob,kind:'label'})); }); LS.set('draftHasPhotos',true); }
 async function clearDraftPhotos(){ LS.del('draftHasPhotos'); await tx(['draftPhotos'],'readwrite',t=>t.objectStore('draftPhotos').clear()); }
 async function clearDraft(){ LS.del('draft'); await clearDraftPhotos(); }
@@ -757,7 +861,9 @@ async function saveCurrent(){
     if(v==='go'){ await clearDraft(); await openRecord(dup.id); return false; } if(v!=='save') return false; }
   c.codes=filled(c.codes); if(!c.codes.length) c.codes=[''];
   if(!filled(c.codes).length){ if(!await confirmBox('검사결과코드가 비어 있습니다. 그대로 저장할까요?','저장')) return false; }
-  const rec={date:c.date,seq:c.seq,hbl:c.hbl,rName:c.rName||'',rAddr:c.rAddr||'',rTel:c.rTel||'',codes:filled(c.codes),code:filled(c.codes).join(','),memo:c.memo,inspector:c.inspector,place:c.place,round:c.round,time:c.time||new Date().toISOString(),updated:new Date().toISOString()};
+  const root=c.rep?S.records.find(x=>x.id===c.rep):null; if(c.rep&&!root) c.rep=null;
+  const ovr=!!root&&(filled(c.codes).join(',')!==codesOf(root).join(',')||(c.memo||'')!==(root.memo||''));
+  const rec={date:c.date,seq:c.seq,hbl:c.hbl,rep:c.rep||null,ovr,rName:c.rName||'',rAddr:c.rAddr||'',rTel:c.rTel||'',codes:filled(c.codes),code:filled(c.codes).join(','),memo:c.memo,inspector:c.inspector,place:c.place,round:c.round,time:c.time||new Date().toISOString(),updated:new Date().toISOString()};
   if(c.id) rec.id=c.id;
   let id;
   await tx(['records','photos'],'readwrite',t=>{
@@ -767,12 +873,15 @@ async function saveCurrent(){
       ix.onsuccess=()=>{ const cur=ix.result; if(cur){ cur.delete(); cur.continue(); } else { c.photos.forEach((p,i)=>ps.add({rec:id,idx:i,blob:p.blob})); (c.labels||[]).forEach((p,i)=>ps.add({rec:id,idx:i,blob:p.blob,kind:'label'})); } };
     };
   });
-  c.id=id; c.time=rec.time;
+  c.id=id; c.time=rec.time; c.ovr=ovr;
+  // 대표 건을 고치면 같은 동일화물(개별 수정 건 제외)도 함께 변경
+  const mem=S.records.filter(x=>x.rep===id&&!x.ovr);
+  if(!rec.rep&&mem.length){ await tx(['records'],'readwrite',t=>{ const st=t.objectStore('records'); mem.forEach(m=>{ m.codes=rec.codes.slice(); m.code=rec.code; m.memo=rec.memo; m.updated=rec.updated; st.put(m); }); }); toast(`저장 · 동일화물 ${mem.length}건도 함께 변경`,2500); }
   const ss=session(); if(ss && ss.date===todayStr()){ ss.last=Date.now(); setSession(ss); }
   await clearDraft();
   await loadDay();
   c.orig=snap(c);
-  toast('저장했습니다');
+  if(!mem.length||rec.rep) toast('저장했습니다');
   return true;
 }
 $('btnSave').onclick=async()=>{ if(await saveCurrent()) fillDetail(); };
@@ -790,6 +899,14 @@ $('btnNext').onclick=async()=>{ if(!await leaveCheck()) return; const idx=S.reco
 $('btnDelete').onclick=async()=>{
   if(!await confirmBox(`연번 ${S.cur.seq} (${S.cur.hbl||'HBL 없음'})을 삭제할까요?\n사진도 함께 삭제되고 연번은 다시 매겨집니다.`,'삭제','d')) return;
   const id=S.cur.id;
+  const mem=S.records.filter(x=>x.rep===id).sort((a,b)=>a.seq-b.seq);
+  if(mem.length){ // 대표 건 삭제 → 다음 건을 대표로 올리고 사진을 넘김
+    const nr=mem[0]; const ph=(await photosOf(id)).filter(p=>!p.kind); const own=(await photosOf(nr.id));
+    await tx(['records','photos'],'readwrite',t=>{ const rs=t.objectStore('records'), ps=t.objectStore('photos');
+      nr.rep=null; nr.ovr=false; rs.put(nr); mem.slice(1).forEach(m=>{ m.rep=nr.id; rs.put(m); });
+      const base=own.filter(p=>!p.kind).length; ph.forEach((p,i)=>ps.add({rec:nr.id,idx:base+i,blob:p.blob})); });
+    toast(`연번 ${nr.seq}이(가) 새 대표 건이 되었습니다`,2500);
+  }
   await tx(['records','photos'],'readwrite',t=>{ t.objectStore('records').delete(id); const ix=t.objectStore('photos').index('rec').openCursor(IDBKeyRange.only(id)); ix.onsuccess=()=>{const c=ix.result; if(c){c.delete();c.continue();}}; });
   await renumber(S.cur.date); await clearDraft(); S.cur=null; await refreshList(); show('vList'); toast('삭제했습니다');
 };
@@ -808,13 +925,14 @@ async function startStream(){
 function stopStream(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } $('camVideo').srcObject=null; }
 async function openCam(mode){
   camMode=mode; const cam=$('cam'); $('ocrRes').classList.remove('on');
-  const isHbl=mode==='hbl', isList=mode==='list', isLabel=mode==='label';
-  $('camTitle').textContent = isHbl?'HBL 바코드 스캔':isList?'검사대상 리스트 촬영':isLabel?'수하인 라벨 촬영 (받는 사람 부분이 잘 보이게)':'물품 사진 촬영 (여러 장 가능)';
+  const isSame=mode==='same', isHbl=mode==='hbl'||isSame, isList=mode==='list', isLabel=mode==='label';
+  $('camTitle').textContent = isSame?`동일화물 연속 스캔 (연번 ${sameScan.root.seq} 결과 적용)`:isHbl?'HBL 바코드 스캔':isList?'검사대상 리스트 촬영':isLabel?'수하인 라벨 촬영 (받는 사람 부분이 잘 보이게)':'물품 사진 촬영 (여러 장 가능)';
   $('camGuide').style.display = isHbl?'':'none';
   $('camGhint').style.display = isHbl?'':'none';
   $('camAlt').textContent = isList?'갤러리':'사진 선택';
   $('camRight').innerHTML = mode==='photo'?`<div class="thumb" id="camThumb"><b id="camN">0</b></div>`: (isList||isLabel)?`<button class="cbtn" id="camNative">기본카메라</button>`:`<div style="color:#fff;font-size:11px;text-align:center;line-height:1.3">셔터 =<br>숫자 인식</div>`;
-  $('camGhint').textContent='바코드를 상자 안에 맞추면 자동 인식';
+  $('camGhint').textContent=isSame?'바코드를 차례로 비추면 한 건씩 자동 저장':'바코드를 상자 안에 맞추면 자동 인식';
+  if(isSame){ $('camRight').innerHTML=`<div style="color:#fff;text-align:center;font-size:12px">추가<br><b id="sameN" style="font-size:26px">0</b>건</div>`; $('camAlt').style.visibility='hidden'; $('camShut').style.visibility='hidden'; $('camClose').textContent='종료'; } else { $('camAlt').style.visibility=''; $('camShut').style.visibility=''; $('camClose').textContent='닫기'; }
   $('camShut').style.borderColor = isHbl?'#39d98a':'';
   if(mode==='photo') updThumb();
   if(isList){ $('camNative').onclick=()=>{ $('fileCap').onchange=e=>onListFiles(e.target.files); $('fileCap').value=''; $('fileCap').click(); }; }
@@ -826,7 +944,8 @@ async function openCam(mode){
   if(ok&&isHbl){ scanPaused=false; setTimeout(scanLoop,500); }
   if(!ok){ toast('카메라를 열 수 없어 기본 카메라를 사용합니다',2500); closeCam(); nativeCapture(mode); }
 }
-function closeCam(){ scanPaused=true; clearTimeout(scanTimer); stopStream(); $('cam').classList.remove('on'); $('ocrRes').classList.remove('on'); if(camMode==='photo'&&S.cur) renderPhotos(); }
+function closeCam(){ scanPaused=true; clearTimeout(scanTimer); stopStream(); $('cam').classList.remove('on'); $('ocrRes').classList.remove('on'); if(camMode==='photo'&&S.cur) renderPhotos();
+  if(camMode==='same'&&sameScan){ const n=sameScan.n; camMode=null; if(n){ toast(`동일화물 ${n}건 추가했습니다`,2500); } loadDay().then(()=>{ if(S.cur) renderSame(); }); } }
 $('camClose').onclick=closeCam;
 function updThumb(){ const n=S.cur?S.cur.photos.length:0; const e=$('camN'); if(!e) return; e.textContent=n; const last=n?S.cur.photos[n-1]:null; const th=$('camThumb'); if(last){ if(!last.url) last.url=URL.createObjectURL(last.blob); th.style.backgroundImage=`url(${last.url})`; } th.onclick=()=>closeCam(); }
 function nativeCapture(mode){ const f=$('fileCap'); f.value=''; f.onchange=e=>handleFiles(mode,e.target.files); f.click(); }
@@ -887,10 +1006,10 @@ async function detectBarcodes(cv){
 function clean(list){ const seen=new Set(); return list.map(v=>String(v).trim().toUpperCase().replace(/\s+/g,'')).filter(v=>v&&!seen.has(v)&&seen.add(v)); }
 let scanTick=0;
 async function scanLoop(){
-  if(scanPaused||camMode!=='hbl'||!$('cam').classList.contains('on')) return;
+  if(scanPaused||(camMode!=='hbl'&&camMode!=='same')||!$('cam').classList.contains('on')) return;
   const cv=grabFrame((scanTick++)%3!==2); // 상자 안 위주, 3번에 1번은 화면 전체
   if(cv){ const codes=await detectBarcodes(cv); if(scanPaused) return;
-    if(codes.length){ scanPaused=true; flash(); showBarcodes(codes); return; } }
+    if(codes.length){ scanPaused=true; flash(); if(camMode==='same') onSameCode(codes); else showBarcodes(codes); return; } }
   scanTimer=setTimeout(scanLoop,220);
 }
 function showBarcodes(codes){
@@ -1072,6 +1191,31 @@ function renderTargets(){
   });
 }
 $('btnTgtCam').onclick=()=>openCam('list');
+// 미검사 대상 여러 건을 골라 기존 건과 동일하게 일괄 입력
+$('btnTgtSame').onclick=async()=>{
+  const c=compare(); if(!c.todo.length){ toast('미검사 대상이 없습니다'); return; }
+  const roots=S.records.filter(x=>!x.rep); if(!roots.length){ toast('먼저 기준이 될 건을 1건 입력하세요'); return; }
+  let sel=new Set();
+  const picked=await new Promise(res=>{ modalResolve=res;
+    openSheet(`<div class="sh">동일화물로 입력할 HBL 선택<button class="x" id="tsX">×</button></div>
+      <div class="search"><input class="in mono" id="tsQ" placeholder="끝자리 등으로 찾기"></div><div class="sb" id="tsB"></div>
+      <div class="sf"><span id="tsN" style="flex:1;align-self:center;font-weight:700;color:#1e4f8a">0건 선택</span><button class="b p" id="tsOk" style="flex:none;padding:12px 20px">다음: 기준 건 선택</button></div>`);
+    const draw=q=>{ const qq=normHbl(q); $('tsB').innerHTML=c.todo.filter(t=>!qq||t.hbl.includes(qq)).map(t=>`<label class="chk"><input type="checkbox" data-h="${t.hbl}" ${sel.has(t.hbl)?'checked':''}><span class="mono" style="font-size:16px">${t.hbl}</span></label>`).join('');
+      $('tsB').querySelectorAll('[data-h]').forEach(x=>x.onchange=()=>{ x.checked?sel.add(x.dataset.h):sel.delete(x.dataset.h); $('tsN').textContent=sel.size+'건 선택'; }); };
+    draw(''); $('tsQ').oninput=e=>draw(e.target.value); $('tsX').onclick=()=>closeSheet(null); $('tsOk').onclick=()=>closeSheet(sel.size?[...sel]:null);
+  });
+  if(!picked) return;
+  const thumbs={}; for(const r of roots){ const p=(await photosOf(r.id)).find(p=>!p.kind); if(p) thumbs[r.id]=URL.createObjectURL(p.blob); }
+  const rid=await new Promise(res=>{ modalResolve=res;
+    openSheet(`<div class="sh">어느 건과 동일한가요? (${picked.length}건 적용)<button class="x" id="tpX2">×</button></div><div class="sb">${roots.sort((a,b)=>b.seq-a.seq).map(r=>{ const cs=codesOf(r); return `<button class="gl" data-id="${r.id}"><div class="im" style="${thumbs[r.id]?`background-image:url(${thumbs[r.id]})`:''}">${thumbs[r.id]?'':'사진 없음'}</div><div class="tx"><b>연번 ${r.seq}</b><br><span class="mono">${esc(r.hbl)}</span><br>${cs.length?esc(cs.join(', ')+' '+CODE_MAP[cs[0]]):'결과 없음'}</div></button>`; }).join('')}</div>`);
+    $('tpX2').onclick=()=>closeSheet(null); $('sheet').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>closeSheet(+b.dataset.id));
+  });
+  if(!rid) return;
+  const root=S.records.find(x=>x.id===rid);
+  if(!await confirmBox(`${picked.length}건을 연번 ${root.seq}과 동일하게 입력할까요?\n(${codesOf(root).join(', ')||'결과 없음'})`,'입력')) return;
+  for(const h of picked){ await addSameRecord(root,h); }
+  renderTargets(); toast(`동일화물 ${picked.length}건 입력했습니다`,2500);
+};
 $('btnTgtType').onclick=async()=>{
   const v=await new Promise(res=>{ modalResolve=res;
     openSheet(`<div class="sh">HBL 직접 입력</div><div style="padding:14px"><textarea class="in mono" id="ttIn" style="min-height:160px" placeholder="여러 개는 줄바꿈·쉼표·공백으로 구분&#10;(엑셀에서 복사해 붙여넣기 가능)"></textarea></div><div class="sf"><button class="b g" id="ttC">취소</button><button class="b p" id="ttO">추가</button></div>`,{center:true});
@@ -1088,24 +1232,27 @@ $('btnTgtMore').onclick=async()=>{
 /* ================= 내보내기 ================= */
 async function buildExport(date){
   const recs=await recordsOf(date); const tg=await targetsOf(date);
-  const used={}; const rows=[]; const files=[]; let maxPh=0;
+  const used={}; const rows=[]; const files=[]; let maxPh=0; const own={};
   for(const r of recs){ const all=await photosOf(r.id); const ph=all.filter(p=>!p.kind); const base=normHbl(r.hbl)||('연번'+r.seq); const names=[];
     const lbl=all.filter(p=>p.kind==='label').map((p,i)=>{ used['L'+base]=(used['L'+base]||0)+1; const n=used['L'+base]; const nm=base+'-라벨'+(n>1?n:'')+'.jpg'; files.push({name:nm,blob:p.blob}); return nm; }); r._lbl=lbl;
     ph.forEach(p=>{ used[base]=(used[base]||0)+1; const nm=base+'-'+pad2(used[base])+'.jpg'; names.push(nm); files.push({name:nm,blob:p.blob}); });
-    maxPh=Math.max(maxPh,names.length); rows.push({r,names}); }
-  const head=['연번','HBL','이상유무','검사결과코드','검사결과코드명','배송주소(라벨)','수하인','수하인전화번호','비고(메모)','검사자','검사장소','회차','검사시각','라벨사진','사진수'];
+    own[r.id]=names.slice(); rows.push({r,names}); }
+  const bySeq={}; recs.forEach(r=>bySeq[r.id]=r);
+  rows.forEach(o=>{ if(o.r.rep&&own[o.r.rep]) o.names=own[o.r.rep].concat(o.names); maxPh=Math.max(maxPh,o.names.length); });
+  const head=['연번','HBL','이상유무','검사결과코드','검사결과코드명','동일화물(대표연번)','배송주소(라벨)','수하인','수하인전화번호','비고(메모)','검사자','검사장소','회차','검사시각','라벨사진','사진수'];
+  const C=Object.fromEntries(head.map((h,i)=>[h,i]));
   const phCol=head.length;
   for(let i=1;i<=maxPh;i++) head.push('사진'+i);
   const aoa=[head];
   // 코드: "13, 14, 15" / 코드명: 1개면 전체 이름, 여러 개면 "자가사용범위 초과(수량과다) 외 2" (검사결과 1 기준)
   const nameOf=cs=>!cs.length?'':cs.length===1?CODE_MAP[cs[0]]:CODE_MAP[cs[0]]+' 외 '+(cs.length-1);
   rows.forEach(({r,names})=>{ const cs=codesOf(r);
-    aoa.push([r.seq,r.hbl,abnOf(cs),cs.join(', '),nameOf(cs),r.rAddr||'',r.rName||'',r.rTel||'',r.memo,r.inspector,r.place,r.round,hhmm(r.time),(r._lbl||[]).join(', '),names.length,...names]); });
+    aoa.push([r.seq,r.hbl,abnOf(cs),cs.join(', '),nameOf(cs),r.rep&&bySeq[r.rep]?bySeq[r.rep].seq:(recs.some(x=>x.rep===r.id)?'대표':''),r.rAddr||'',r.rName||'',r.rTel||'',r.memo,r.inspector,r.place,r.round,hhmm(r.time),(r._lbl||[]).join(', '),names.length,...names]); });
   const ws=XLSX.utils.aoa_to_sheet(aoa);
-  rows.forEach(({r,names},ri)=>{ const rr=ri+1; ws[XLSX.utils.encode_cell({r:rr,c:1})].t='s'; ws[XLSX.utils.encode_cell({r:rr,c:3})]={t:'s',v:codesOf(r).join(', ')}; ws[XLSX.utils.encode_cell({r:rr,c:7})]={t:'s',v:r.rTel||''};
-    if(r._lbl&&r._lbl.length){ const lc=ws[XLSX.utils.encode_cell({r:rr,c:13})]; if(lc) lc.l={Target:'사진/'+r._lbl[0],Tooltip:'라벨 사진 열기'}; }
+  rows.forEach(({r,names},ri)=>{ const rr=ri+1; ws[XLSX.utils.encode_cell({r:rr,c:1})].t='s'; ws[XLSX.utils.encode_cell({r:rr,c:C['검사결과코드']})]={t:'s',v:codesOf(r).join(', ')}; ws[XLSX.utils.encode_cell({r:rr,c:C['수하인전화번호']})]={t:'s',v:r.rTel||''};
+    if(r._lbl&&r._lbl.length){ const lc=ws[XLSX.utils.encode_cell({r:rr,c:C['라벨사진']})]; if(lc) lc.l={Target:'사진/'+r._lbl[0],Tooltip:'라벨 사진 열기'}; }
     names.forEach((nm,i)=>{ const cell=ws[XLSX.utils.encode_cell({r:rr,c:phCol+i})]; if(cell) cell.l={Target:'사진/'+nm,Tooltip:'사진 열기'}; }); });
-  ws['!cols']=[{wch:5},{wch:16},{wch:8},{wch:12},{wch:28},{wch:45},{wch:10},{wch:15},{wch:40},{wch:8},{wch:24},{wch:5},{wch:7},{wch:20},{wch:6},...Array(maxPh).fill({wch:18})];
+  ws['!cols']=[{wch:5},{wch:16},{wch:8},{wch:12},{wch:28},{wch:10},{wch:45},{wch:10},{wch:15},{wch:40},{wch:8},{wch:24},{wch:5},{wch:7},{wch:20},{wch:6},...Array(maxPh).fill({wch:18})];
   ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(aoa.length-1,0),c:head.length-1}})};
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'검사결과');
   if(tg.length){
